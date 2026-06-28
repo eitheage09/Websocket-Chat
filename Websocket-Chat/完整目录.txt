@@ -1,0 +1,72 @@
+卷 OS 的文件夹 PATH 列表
+卷序列号为 207C-20E8
+C:.
+│  init_data.py
+│  requirements.txt
+│  run.py
+│  完整目录.txt
+│  
+├─.vscode
+│      settings.json
+│      
+├─app
+│  │  config.py
+│  │  database.py
+│  │  init.py
+│  │  main.py
+│  │  
+│  ├─api
+│  │  │  http.py
+│  │  │  websocket.py
+│  │  │  
+│  │  └─__pycache__
+│  │          http.cpython-39.pyc
+│  │          websocket.cpython-39.pyc
+│  │          
+│  ├─core
+│  │  │  connection_manager.py
+│  │  │  message_router.py
+│  │  │  
+│  │  └─__pycache__
+│  │          connection_manager.cpython-39.pyc
+│  │          message_router.cpython-39.pyc
+│  │          
+│  ├─static
+│  │  │  chat.html
+│  │  │  login.html
+│  │  │  
+│  │  ├─css
+│  │  │      style.css
+│  │  │      
+│  │  ├─images
+│  │  │  │  default_avatar.png
+│  │  │  │  default_group.png
+│  │  │  │  
+│  │  │  ├─avatars
+│  │  │  │      admin.png
+│  │  │  │      alice.png
+│  │  │  │      bob.png
+│  │  │  │      charlie.png
+│  │  │  │      default.png
+│  │  │  │      diana.png
+│  │  │  │      
+│  │  │  └─groups
+│  │  │          fun.png
+│  │  │          hall.png
+│  │  │          study.png
+│  │  │          tech.png
+│  │  │          
+│  │  └─js
+│  │          app.js
+│  │          store.js
+│  │          ui.js
+│  │          websocket.js
+│  │          
+│  └─__pycache__
+│          config.cpython-39.pyc
+│          database.cpython-39.pyc
+│          main.cpython-39.pyc
+│          
+└─database
+        chat.db
+        

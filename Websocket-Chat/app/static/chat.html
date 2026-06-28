@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💬 实时聊天室</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<script>
+    console.log('🔍 检查登录状态...');
+    const username = localStorage.getItem('chat_username');
+    const password = localStorage.getItem('chat_password');
+    if (!username || !password) {
+        console.warn('⚠️ 未登录，跳转到登录页');
+        alert('请先登录');
+        window.location.href = '/static/login.html';
+    } else {
+        console.log('👤 已登录用户:', username);
+        // 提前设置 Store
+        window.Store = window.Store || {};
+        window.Store.username = username;
+        window.Store.password = password;
+    }
+</script>
+
+<div class="chat-container">
+    <!-- 左侧边栏 -->
+    <div class="sidebar">
+        <div class="user-profile" onclick="window.showProfile && window.showProfile()">
+            <img id="myAvatar" src="/static/images/default_avatar.png" alt="avatar">
+            <div class="info">
+                <div class="name" id="myUsername">加载中...</div>
+                <div class="status">🟢 在线</div>
+            </div>
+            <span class="edit-btn">⚙️</span>
+        </div>
+
+        <div class="online-status">
+            🟢 <span id="onlineCount">0</span> 人在线
+            <span class="hint">点击用户私聊</span>
+        </div>
+
+        <!-- 在线用户列表 -->
+        <div id="onlineUserList" style="padding:4px 12px 8px;font-size:13px;color:var(--text-secondary);border-bottom:1px solid var(--border-color);margin-bottom:8px;max-height:100px;overflow-y:auto;">
+            <span style="color:var(--text-light);font-size:12px;">加载中...</span>
+        </div>
+
+        <div class="session-list" id="sessionList">
+            <div style="text-align:center;color:var(--text-light);padding:20px;font-size:14px;">
+                <div style="font-size:32px;margin-bottom:8px;">💬</div>
+                加载会话中...
+            </div>
+        </div>
+
+        <button class="logout-btn" onclick="window.logout && window.logout()">🚪 退出</button>
+    </div>
+
+    <!-- 右侧聊天区域 -->
+    <div class="chat-area">
+        <div class="chat-header">
+            <div class="title" id="sessionTitle">
+                <span class="session-icon">💬</span>
+                <span class="session-name">选择会话开始聊天</span>
+            </div>
+        </div>
+
+        <div class="messages" id="messages">
+            <div class="empty-state">
+                <div class="icon">💬</div>
+                <div class="text">选择一个会话开始聊天</div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="emoji-picker" id="emojiPicker"></div>
+
+            <div class="input-row">
+                <button class="tool-btn emoji-btn" id="emojiBtn" title="表情">😊</button>
+                <button class="tool-btn" id="imageBtn" title="发送文件">📎</button>
+                <input type="text" id="messageInput" placeholder="输入消息..." disabled>
+                <button class="send-btn" id="sendBtn" disabled>发送</button>
+            </div>
+
+            <input type="file" id="fileInput" style="display:none">
+        </div>
+    </div>
+</div>
+
+<!-- ================================================================ -->
+<!-- JavaScript 加载顺序（重要！） -->
+<!-- ================================================================ -->
+<script src="/static/js/store.js"></script>
+<script src="/static/js/websocket.js"></script>
+<script src="/static/js/ui.js"></script>
+<script src="/static/js/app.js"></script>
+
+<!-- ================================================================ -->
+<!-- 额外的初始化保险（包含 startPrivateChat 兜底） -->
+<!-- ================================================================ -->
+<script>
+    (function() {
+        console.log('🔄 额外初始化检查...');
+        
+        // ⭐ 确保 window.startPrivateChat 存在
+        if (typeof window.startPrivateChat !== 'function') {
+            console.log('⚠️ window.startPrivateChat 不存在，创建兜底函数');
+            window.startPrivateChat = function(username) {
+                console.log('💌 兜底 startPrivateChat 被调用:', username);
+                if (window.UIManager && window.UIManager.startPrivateChat) {
+                    window.UIManager.startPrivateChat(username);
+                } else {
+                    console.error('❌ UIManager 或 startPrivateChat 方法不存在');
+                    alert('请刷新页面后重试');
+                }
+            };
+        }
+        
+        // ⭐ 确保 window.showProfile 存在
+        if (typeof window.showProfile !== 'function') {
+            window.showProfile = function() {
+                if (window.UIManager && window.UIManager.showProfile) {
+                    window.UIManager.showProfile();
+                } else {
+                    alert('请刷新页面后重试');
+                }
+            };
+        }
+        
+        // ⭐ 确保 window.logout 存在
+        if (typeof window.logout !== 'function') {
+            window.logout = function() {
+                if (confirm('确定要退出吗？')) {
+                    if (window.WSManager) {
+                        window.WSManager.disconnect();
+                    }
+                    localStorage.removeItem('chat_username');
+                    localStorage.removeItem('chat_password');
+                    window.location.href = '/static/login.html';
+                }
+            };
+        }
+        
+        // 尝试初始化
+        if (typeof window.UIManager === 'undefined' || !window.UIManager.initialized) {
+            console.log('⏳ 等待 UIManager 初始化...');
+            
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                    console.log('📌 DOMContentLoaded 触发，尝试初始化...');
+                    tryInit();
+                });
+            } else {
+                setTimeout(tryInit, 100);
+            }
+        } else {
+            console.log('✅ UIManager 已初始化');
+        }
+        
+        function tryInit() {
+            if (typeof window.UIManager !== 'undefined' && window.UIManager.initialized) {
+                console.log('✅ UIManager 已经初始化');
+                return;
+            }
+            
+            const username = localStorage.getItem('chat_username');
+            if (!username) {
+                console.warn('⚠️ 未登录');
+                return;
+            }
+            
+            console.log('🔄 尝试手动初始化...');
+            
+            if (typeof window.UIManager === 'undefined') {
+                window.UIManager = new UIManager();
+            }
+            if (typeof window.WSManager === 'undefined') {
+                window.WSManager = new WebSocketManager();
+            }
+            
+            if (!window.UIManager.initialized) {
+                window.UIManager.init();
+            }
+            
+            // ⭐ 再次确保 startPrivateChat 存在
+            if (typeof window.startPrivateChat !== 'function') {
+                window.startPrivateChat = function(username) {
+                    if (window.UIManager && window.UIManager.startPrivateChat) {
+                        window.UIManager.startPrivateChat(username);
+                    }
+                };
+            }
+            
+            console.log('✅ 手动初始化完成');
+        }
+    })();
+</script>
+
+</body>
+</html>
